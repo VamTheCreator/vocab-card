@@ -14,7 +14,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(
 logger = logging.getLogger("vocab_studio")
 
 app = FastAPI(title="Vocab Card Studio")
-client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+api_key = os.environ.get("GEMINI_API_KEY")
+client = genai.Client(api_key=api_key) if api_key else None
 
 VOCAB_INSTRUCTIONS = """
 You are an expert English-to-Burmese vocabulary and speaking coach.
@@ -52,6 +53,11 @@ def generate_vocab_card(req: VocabRequest):
     level_tone = req.level_tone.strip() or "Everyday (B1-B2)"
     if not cleaned_input:
         raise HTTPException(status_code=400, detail="Please enter a word or phrase.")
+    if client is None:
+        raise HTTPException(
+            status_code=503,
+            detail="AI service is not configured. Set GEMINI_API_KEY to enable card generation.",
+        )
 
     try:
         prompt = (
